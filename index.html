@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>YussXy Admin</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="apklogo.jpg">
+<link rel="apple-touch-icon" href="apklogo.jpg">
+<link rel="stylesheet" href="style.css">
+<link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+</head>
+<body>
+
+<div class="bg-pattern"></div>
+
+<!-- PIN GATE -->
+<div class="pin-gate" id="pinGate">
+  <div class="pin-card">
+    <div class="pin-logo">
+      <img src="logo.jpg" alt="Logo" onerror="this.style.display='none';this.parentElement.innerHTML='<i class=\'ri-lock-line\'></i>'">
+    </div>
+    <h2>Admin Access</h2>
+    <p>Masukkan PIN untuk melanjutkan</p>
+
+    <div class="pin-inputs" id="pinInputs">
+      <input type="password" inputmode="numeric" maxlength="1" class="pin-digit" data-idx="0" autocomplete="off">
+      <input type="password" inputmode="numeric" maxlength="1" class="pin-digit" data-idx="1" autocomplete="off">
+      <input type="password" inputmode="numeric" maxlength="1" class="pin-digit" data-idx="2" autocomplete="off">
+      <input type="password" inputmode="numeric" maxlength="1" class="pin-digit" data-idx="3" autocomplete="off">
+      <input type="password" inputmode="numeric" maxlength="1" class="pin-digit" data-idx="4" autocomplete="off">
+      <input type="password" inputmode="numeric" maxlength="1" class="pin-digit" data-idx="5" autocomplete="off">
+    </div>
+
+    <div class="pin-error" id="pinError">
+      <i class="ri-error-warning-line"></i>
+      <span>PIN salah, coba lagi</span>
+    </div>
+
+    <button class="btn-primary pin-submit" id="pinSubmitBtn">
+      <i class="ri-login-box-line"></i>
+      <span>Masuk</span>
+    </button>
+
+    <div class="pin-footer">
+      <i class="ri-shield-check-line"></i>
+      <span>Secure admin area</span>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div class="app" id="app" style="display:none">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">
+        <img src="logo.jpg" alt="Logo" onerror="this.style.display='none';this.parentElement.innerHTML='<i class=\'ri-admin-line\'></i>'">
+      </div>
+      <div class="brand-text">
+        <h1>YussXy Admin</h1>
+        <p id="brandSubtitle">Manage Suntik Services</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn-icon" id="refreshBtn" title="Reload"><i class="ri-refresh-line"></i></button>
+      <button class="btn-icon danger" id="lockBtn" title="Lock"><i class="ri-lock-line"></i></button>
+    </div>
+  </header>
+
+  <!-- PAGE: SUNTIK -->
+  <div class="admin-page active" id="pageSuntik">
+    <section class="stats-row">
+      <div class="stat-card stat-blue">
+        <div class="stat-icon"><i class="ri-stack-line"></i></div>
+        <div class="stat-info"><span class="stat-label">Total</span><span class="stat-value" id="statTotal">0</span></div>
+      </div>
+      <div class="stat-card stat-purple">
+        <div class="stat-icon"><i class="ri-apps-2-line"></i></div>
+        <div class="stat-info"><span class="stat-label">Types</span><span class="stat-value" id="statTypes">0</span></div>
+      </div>
+      <div class="stat-card stat-green">
+        <div class="stat-icon"><i class="ri-filter-3-line"></i></div>
+        <div class="stat-info"><span class="stat-label">Shown</span><span class="stat-value" id="statShown">0</span></div>
+      </div>
+    </section>
+
+    <section class="toolbar">
+      <div class="search-box">
+        <i class="ri-search-line"></i>
+        <input type="text" id="searchInput" placeholder="Search service name...">
+      </div>
+      <button class="btn-primary" id="addBtn"><i class="ri-add-line"></i><span>Add</span></button>
+    </section>
+
+    <section class="tabs-wrap"><div class="tabs" id="tabs"></div></section>
+
+    <main class="list" id="listContainer">
+      <div class="empty" id="emptyState"><i class="ri-inbox-line"></i><p>No services yet</p></div>
+    </main>
+  </div>
+
+  <!-- PAGE: PREMIUM -->
+  <div class="admin-page" id="pagePremium">
+    <section class="page-hero page-hero-premium">
+      <div class="page-hero-icon"><i class="ri-vip-crown-fill"></i></div>
+      <div class="page-hero-text"><h2>Aplikasi Premium</h2><p>Kelola produk premium dari server</p></div>
+      <span class="premium-count-badge" id="premiumCountBadge">0</span>
+    </section>
+    <div class="premium-toolbar">
+      <button class="premium-add-btn" id="addPremiumBtn"><i class="ri-add-line"></i><span>Tambah Aplikasi</span></button>
+      <button class="premium-refresh-btn" id="refreshPremiumBtn" title="Reload"><i class="ri-refresh-line"></i></button>
+    </div>
+    <div class="premium-list" id="premiumList">
+      <div class="premium-loading"><div class="premium-spinner"></div><span>Memuat aplikasi premium...</span></div>
+    </div>
+    <div class="premium-panel-hint"><i class="ri-information-line"></i><span>Stok asli dicek real-time dari provider. Pakai <b>Force Sold Out</b> untuk menutup pembelian manual saat ada masalah.</span></div>
+  </div>
+
+  <!-- PAGE: PRODUK -->
+  <div class="admin-page" id="pageProduk">
+    <section class="page-hero page-hero-produk">
+      <div class="page-hero-icon"><i class="ri-shopping-bag-3-fill"></i></div>
+      <div class="page-hero-text"><h2>Produk</h2><p>Kelola produk yang tampil di web utama</p></div>
+      <span class="premium-count-badge" id="produkCountBadge">0</span>
+    </section>
+    <div class="premium-toolbar">
+      <button class="premium-add-btn produk-add-btn" id="addProdukBtn"><i class="ri-add-line"></i><span>Tambah Produk</span></button>
+      <button class="premium-refresh-btn" id="refreshProdukBtn" title="Reload"><i class="ri-refresh-line"></i></button>
+    </div>
+    <div class="premium-list" id="produkList">
+      <div class="premium-loading"><div class="premium-spinner"></div><span>Memuat produk...</span></div>
+    </div>
+    <div class="premium-panel-hint"><i class="ri-information-line"></i><span>Tipe <b>Instan</b> otomatis kirim konten (link/akun) setelah beli. Tipe <b>Admin</b> buka WhatsApp admin dengan pesan custom.</span></div>
+  </div>
+
+  <!-- PAGE: APP BUG (BARU) -->
+  <div class="admin-page" id="pageAppBug">
+    <section class="page-hero page-hero-bug">
+      <div class="page-hero-icon"><i class="ri-bug-fill"></i></div>
+      <div class="page-hero-text"><h2>Aplikasi Bug</h2><p>Kelola produk bug & varian harga</p></div>
+      <span class="premium-count-badge" id="appBugCountBadge">0</span>
+    </section>
+
+    <div class="appbug-tabs">
+      <button class="appbug-tab active" data-tab="products"><i class="ri-apps-2-line"></i><span>Produk</span></button>
+      <button class="appbug-tab" data-tab="orders"><i class="ri-shopping-cart-2-line"></i><span>Pesanan</span><span class="appbug-tab-badge" id="orderPendingBadge">0</span></button>
+    </div>
+
+    <div class="appbug-panel active" id="appBugProductsPanel">
+      <div class="premium-toolbar">
+        <button class="premium-add-btn" id="addAppBugBtn"><i class="ri-add-line"></i><span>Tambah Produk</span></button>
+        <button class="premium-refresh-btn" id="refreshAppBugBtn" title="Reload"><i class="ri-refresh-line"></i></button>
+      </div>
+      <div class="premium-list" id="appBugProductList">
+        <div class="premium-loading"><div class="premium-spinner"></div><span>Memuat produk bug...</span></div>
+      </div>
+      <div class="premium-panel-hint"><i class="ri-information-line"></i><span>Setiap produk bisa punya banyak <b>varian</b> (durasi + harga). Produk dan varian bisa disembunyikan tanpa dihapus.</span></div>
+    </div>
+
+    <div class="appbug-panel" id="appBugOrdersPanel">
+      <div class="premium-toolbar">
+        <div class="orders-filter">
+          <button class="filter-pill active" data-status="all">Semua</button>
+          <button class="filter-pill" data-status="pending">Pending</button>
+          <button class="filter-pill" data-status="processing">Proses</button>
+          <button class="filter-pill" data-status="success">Sukses</button>
+          <button class="filter-pill" data-status="failed">Gagal</button>
+        </div>
+        <button class="premium-refresh-btn" id="refreshOrdersBtn" title="Reload"><i class="ri-refresh-line"></i></button>
+      </div>
+      <div class="premium-list" id="appBugOrderList">
+        <div class="premium-loading"><div class="premium-spinner"></div><span>Memuat pesanan...</span></div>
+      </div>
+      <div class="premium-panel-hint"><i class="ri-information-line"></i><span>Ubah status pesanan: <b>Pending → Processing → Success / Failed</b>.</span></div>
+    </div>
+  </div>
+  
+  
+  
+  <div class="admin-page" id="pageEbook">
+    <section class="page-hero page-hero-produk">
+      <div class="page-hero-icon"><i class="ri-book-open-fill"></i></div>
+      <div class="page-hero-text"><h2>Ebook</h2><p>Kelola produk ebook digital</p></div>
+      <span class="premium-count-badge" id="ebookCountBadge">0</span>
+    </section>
+    <div class="premium-toolbar">
+      <button class="premium-add-btn" id="addEbookBtn"><i class="ri-add-line"></i><span>Tambah Ebook</span></button>
+      <button class="premium-refresh-btn" id="refreshEbookBtn" title="Reload"><i class="ri-refresh-line"></i></button>
+    </div>
+    <div class="premium-list" id="ebookList">
+      <div class="premium-loading"><div class="premium-spinner"></div><span>Memuat ebook...</span></div>
+    </div>
+    <div class="premium-panel-hint"><i class="ri-information-line"></i><span>Link download bisa lebih dari satu. Nonaktif = tidak tampil di web utama, tetap ada di admin.</span></div>
+  </div>
+  
+
+  <!-- PAGE: INFO -->
+  <div class="admin-page" id="pageInfo">
+    <section class="page-hero page-hero-info">
+      <div class="page-hero-icon"><i class="ri-megaphone-fill"></i></div>
+      <div class="page-hero-text"><h2>Info Special</h2><p>Kirim banner info ke halaman Special</p></div>
+    </section>
+
+    <div class="info-status-badge" id="infoStatusBadge" style="display:none;">
+      <i class="ri-checkbox-circle-line"></i><span id="infoStatusText">Info aktif</span>
+    </div>
+
+    <div class="field">
+      <label><i class="ri-text"></i> Judul</label>
+      <input type="text" id="infoTitle" placeholder="Contoh: Promo Hari Ini" maxlength="80">
+    </div>
+    <div class="field">
+      <label><i class="ri-file-text-line"></i> Pesan</label>
+      <textarea id="infoMessage" rows="4" placeholder="Isi informasi..." maxlength="500"></textarea>
+    </div>
+    <div class="row-2">
+      <div class="field">
+        <label><i class="ri-price-tag-3-line"></i> Tipe</label>
+        <select id="infoType">
+          <option value="info">Info (biru)</option>
+          <option value="success">Sukses (hijau)</option>
+          <option value="warning">Peringatan (kuning)</option>
+          <option value="danger">Penting (merah)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label><i class="ri-toggle-line"></i> Status</label>
+        <select id="infoActive">
+          <option value="true">Aktif</option>
+          <option value="false">Nonaktif</option>
+        </select>
+      </div>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn-ghost" id="clearInfoBtn"><i class="ri-eraser-line"></i> Kosongkan</button>
+      <button class="btn-primary" id="sendInfoBtn"><i class="ri-send-plane-line"></i> Kirim Info</button>
+    </div>
+    <p class="info-panel-hint"><i class="ri-information-line"></i> Info akan muncul di halaman Special web utama. Kosongkan judul & pesan untuk menonaktifkan banner.</p>
+  </div>
+
+  <div class="app-footer">
+    <i class="ri-database-2-line"></i>
+    <span id="footerInfo">Connected to Supabase</span>
+  </div>
+
+  <nav class="admin-bottom-nav" id="adminBottomNav">
+    <button class="admin-nav-item active" data-page="suntik">
+      <span class="admin-nav-icon"><i class="ri-flashlight-fill"></i></span>
+      <span class="admin-nav-label">Suntik</span>
+    </button>
+    <button class="admin-nav-item" data-page="premium">
+      <span class="admin-nav-icon"><i class="ri-vip-crown-fill"></i></span>
+      <span class="admin-nav-label">Premium</span>
+    </button>
+    <button class="admin-nav-item" data-page="produk">
+      <span class="admin-nav-icon"><i class="ri-shopping-bag-3-fill"></i></span>
+      <span class="admin-nav-label">Produk</span>
+    </button>
+    
+    
+    <button class="admin-nav-item" data-page="ebook">
+      <span class="admin-nav-icon"><i class="ri-book-open-fill"></i></span>
+      <span class="admin-nav-label">Ebook</span>
+    </button>
+    
+    <button class="admin-nav-item" data-page="appbug">
+      <span class="admin-nav-icon"><i class="ri-bug-fill"></i></span>
+      <span class="admin-nav-label">App Bug</span>
+    </button>
+    <button class="admin-nav-item" data-page="info">
+      <span class="admin-nav-icon"><i class="ri-megaphone-fill"></i></span>
+      <span class="admin-nav-label">Info</span>
+    </button>
+  </nav>
+</div>
+
+<!-- OVERLAY -->
+<div class="overlay" id="overlay"></div>
+
+<!-- SHEET: SUNTIK -->
+<div class="sheet" id="sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header">
+    <div class="sheet-title-wrap">
+      <div class="sheet-title-icon"><i class="ri-add-circle-line"></i></div>
+      <h2 id="sheetTitle">Add Service</h2>
+    </div>
+    <button class="btn-icon" id="closeSheet"><i class="ri-close-line"></i></button>
+  </div>
+  <div class="sheet-body">
+    <input type="hidden" id="fieldId">
+    <div class="field">
+      <label><i class="ri-tag-line"></i> Service Name</label>
+      <input type="text" id="fieldName" placeholder="e.g. TikTok View">
+    </div>
+    <div class="field">
+      <label><i class="ri-hashtag"></i> Provider Order ID</label>
+      <input type="text" id="fieldServiceId" placeholder="e.g. 1570">
+    </div>
+    <div class="row-2">
+      <div class="field">
+        <label><i class="ri-money-dollar-circle-line"></i> Price (per 1000)</label>
+        <input type="number" id="fieldPrice" placeholder="3400" min="0">
+      </div>
+      <div class="field">
+        <label><i class="ri-list-check-2"></i> Type</label>
+        <input type="text" id="fieldType" placeholder="e.g. tiktok" list="typeSuggestions" maxlength="30" autocomplete="off">
+        <datalist id="typeSuggestions">
+          <option value="whatsapp"></option><option value="tiktok"></option>
+          <option value="instagram"></option><option value="telegram"></option>
+          <option value="facebook"></option><option value="roblox"></option>
+          <option value="youtube"></option><option value="twitter"></option>
+          <option value="spotify"></option><option value="shopee"></option>
+        </datalist>
+      </div>
+    </div>
+    <div class="row-2">
+      <div class="field">
+        <label><i class="ri-arrow-down-line"></i> Minimum</label>
+        <input type="number" id="fieldMin" placeholder="15" min="1">
+      </div>
+      <div class="field">
+        <label><i class="ri-arrow-up-line"></i> Maximum</label>
+        <input type="number" id="fieldMax" placeholder="1000" min="1">
+      </div>
+    </div>
+    <div class="field">
+      <label><i class="ri-server-line"></i> Provider</label>
+      <select id="fieldProvider">
+        <option value="fayupedia">Fayupedia</option>
+        <option value="smmnusantara">Smmnusantara</option>
+        <option value="alluneed">Alluneed</option>
+      </select>
+    </div>
+    <div class="field">
+      <label><i class="ri-file-text-line"></i> Description</label>
+      <textarea id="fieldDescription" rows="4" placeholder="Service description..."></textarea>
+    </div>
+    <div class="field">
+      <label><i class="ri-chat-1-line"></i> Kebutuhan Layanan</label>
+      <div class="checkbox-group">
+        <label class="checkbox-row">
+          <input type="checkbox" id="fieldIsCustomComment">
+          <span>Butuh Komentar Custom</span>
+        </label>
+        <label class="checkbox-row">
+          <input type="checkbox" id="fieldIsPolling">
+          <span>Polling Vote</span>
+        </label>
+      </div>
+    </div>
+    <div class="field" id="pollingOptionsField" style="display:none;">
+      <label><i class="ri-list-ordered"></i> Opsi Polling</label>
+      <div id="pollingOptionsList" class="polling-list"></div>
+      <button type="button" class="btn-ghost btn-block" id="addPollingOptionBtn"><i class="ri-add-line"></i> Tambah Opsi</button>
+      <p class="hint-text"><i class="ri-information-line"></i> Setiap opsi butuh <b>label</b> (A/B/C) dan <b>ID order</b> dari provider</p>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn-ghost" id="cancelBtn"><i class="ri-close-line"></i> Cancel</button>
+      <button class="btn-primary" id="saveBtn"><i class="ri-save-line"></i> Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- SHEET: PREMIUM -->
+<div class="sheet premium-sheet" id="premiumSheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header">
+    <div class="sheet-title-wrap">
+      <div class="sheet-title-icon premium-title-icon"><i class="ri-vip-crown-fill"></i></div>
+      <h2 id="premiumSheetTitle">Tambah Aplikasi Premium</h2>
+    </div>
+    <button class="btn-icon" id="closePremiumSheet"><i class="ri-close-line"></i></button>
+  </div>
+  <div class="sheet-body">
+    <input type="hidden" id="premiumFieldId">
+    <div class="field">
+      <label><i class="ri-apps-line"></i> Nama Aplikasi</label>
+      <input type="text" id="premiumFieldName" placeholder="e.g. Alight Motion">
+    </div>
+    <div class="field">
+      <label><i class="ri-file-text-line"></i> Deskripsi Singkat</label>
+      <input type="text" id="premiumFieldDescription" placeholder="e.g. 1 bulan / Lifetime" maxlength="120">
+    </div>
+    <div class="field">
+      <label><i class="ri-image-line"></i> Logo Aplikasi</label>
+      <div class="premium-logo-uploader" id="premiumLogoUploader">
+        <div class="premium-logo-preview" id="premiumLogoPreview"><i class="ri-image-line"></i></div>
+        <div class="premium-logo-uploader-info">
+          <span class="premium-logo-uploader-title">Upload Logo</span>
+          <span class="premium-logo-uploader-sub">JPG / PNG / WEBP · maks 2MB</span>
+        </div>
+        <button type="button" class="premium-logo-uploader-btn" id="premiumLogoUploadBtn"><i class="ri-upload-2-line"></i></button>
+        <input type="file" id="premiumLogoFile" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+      </div>
+      <div class="premium-logo-or"><span>atau ketik URL manual</span></div>
+      <input type="text" id="premiumFieldLogoUrl" placeholder="https://... atau image/apk/am.jpg">
+    </div>
+    <div class="row-2">
+      <div class="field">
+        <label><i class="ri-database-2-line"></i> Premku ID</label>
+        <input type="number" id="premiumFieldPremkuId" placeholder="116" min="1">
+      </div>
+      <div class="field">
+        <label><i class="ri-sort-asc"></i> Sort Order</label>
+        <input type="number" id="premiumFieldSortOrder" placeholder="1" min="0">
+      </div>
+    </div>
+    <div class="row-2">
+      <div class="field">
+        <label><i class="ri-money-dollar-circle-line"></i> Harga Jual (Rp)</label>
+        <input type="number" id="premiumFieldHargaJual" placeholder="5000" min="0">
+      </div>
+      <div class="field">
+        <label><i class="ri-wallet-3-line"></i> Harga Modal (Rp)</label>
+        <input type="number" id="premiumFieldHargaModal" placeholder="3500" min="0">
+      </div>
+    </div>
+    <div class="field">
+      <label><i class="ri-checkbox-circle-line"></i> Status Produk</label>
+      <select id="premiumFieldStatus">
+        <option value="available">Tersedia (Available)</option>
+        <option value="sold_out">Habis (Sold Out)</option>
+        <option value="coming_soon">Segera (Coming Soon)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label><i class="ri-toggle-line"></i> Tampilkan di Web</label>
+      <select id="premiumFieldIsActive">
+        <option value="true">Aktif (Tampil)</option>
+        <option value="false">Nonaktif (Sembunyi)</option>
+      </select>
+    </div>
+    <div class="premium-force-box" id="premiumForceBox">
+      <div class="premium-force-header">
+        <div class="premium-force-icon"><i class="ri-lock-2-line"></i></div>
+        <div class="premium-force-text">
+          <span class="premium-force-title">Force Sold Out (Darurat)</span>
+          <span class="premium-force-sub">Tutup pembelian manual walaupun stok provider ada</span>
+        </div>
+      </div>
+      <label class="premium-force-toggle">
+        <input type="checkbox" id="premiumFieldForceSoldOut">
+        <span class="premium-force-slider"></span>
+      </label>
+    </div>
+    <div class="field" id="premiumForceReasonField" style="display:none;">
+      <label><i class="ri-error-warning-line"></i> Alasan Force Sold Out</label>
+      <input type="text" id="premiumFieldForceReason" placeholder="e.g. Sedang maintenance" maxlength="120">
+    </div>
+    <div class="sheet-actions">
+      <button class="btn-ghost" id="cancelPremiumBtn"><i class="ri-close-line"></i> Batal</button>
+      <button class="btn-primary" id="savePremiumBtn"><i class="ri-save-line"></i> Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- SHEET: PRODUK -->
+<div class="sheet produk-sheet" id="produkSheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header">
+    <div class="sheet-title-wrap">
+      <div class="sheet-title-icon produk-title-icon"><i class="ri-shopping-bag-3-fill"></i></div>
+      <h2 id="produkSheetTitle">Tambah Produk</h2>
+    </div>
+    <button class="btn-icon" id="closeProdukSheet"><i class="ri-close-line"></i></button>
+  </div>
+  <div class="sheet-body">
+    <input type="hidden" id="produkFieldId">
+    <div class="field">
+      <label><i class="ri-image-line"></i> Logo Produk</label>
+      <div class="premium-logo-uploader" id="produkLogoUploader">
+        <div class="premium-logo-preview" id="produkLogoPreview"><i class="ri-image-line"></i></div>
+        <div class="premium-logo-uploader-info">
+          <span class="premium-logo-uploader-title">Upload Logo</span>
+          <span class="premium-logo-uploader-sub">JPG / PNG / WEBP · maks 2MB</span>
+        </div>
+        <button type="button" class="premium-logo-uploader-btn" id="produkLogoUploadBtn"><i class="ri-upload-2-line"></i></button>
+        <input type="file" id="produkLogoFile" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+      </div>
+      <div class="premium-logo-or"><span>atau ketik URL manual</span></div>
+      <input type="text" id="produkFieldLogoUrl" placeholder="https://... atau image/produk/x.jpg">
+    </div>
+    <div class="field">
+      <label><i class="ri-tag-line"></i> Nama Produk</label>
+      <input type="text" id="produkFieldName" placeholder="e.g. WhatsApp Premium">
+    </div>
+    <div class="field">
+      <label><i class="ri-money-dollar-circle-line"></i> Harga (Rp)</label>
+      <input type="number" id="produkFieldHarga" placeholder="25000" min="0">
+    </div>
+    <div class="field">
+      <label><i class="ri-file-text-line"></i> Deskripsi</label>
+      <textarea id="produkFieldDeskripsi" rows="3" placeholder="Deskripsi singkat produk..." maxlength="300"></textarea>
+    </div>
+    <div class="field">
+      <label><i class="ri-list-check-2"></i> Tipe</label>
+      <div class="tipe-row">
+        <select id="produkFieldTipe"><option value="">-- Pilih Tipe --</option></select>
+        <button type="button" class="tipe-add-btn" onclick="openTipeCustomSheet()"><i class="ri-add-line"></i> Tipe</button>
+      </div>
+    </div>
+    <div class="field" id="produkKontenField">
+      <label><i class="ri-file-download-line"></i> Konten yang dikirim ke user</label>
+      <textarea id="produkFieldKonten" rows="3" placeholder="Link download, akun, kode, dll..."></textarea>
+    </div>
+    <div class="field" id="produkPesanWaField" style="display:none;">
+      <label><i class="ri-whatsapp-line"></i> Pesan WhatsApp ke Admin</label>
+      <textarea id="produkFieldPesanWa" rows="3" placeholder="Halo admin, saya mau beli produk ini..." maxlength="500"></textarea>
+    </div>
+    <div class="row-2">
+      <div class="field">
+        <label><i class="ri-checkbox-circle-line"></i> Status</label>
+        <select id="produkFieldStatus">
+          <option value="ready">Ready</option>
+          <option value="sold_out">Sold Out</option>
+          <option value="coming_soon">Coming Soon</option>
+          <option value="diskon">Diskon</option>
+        </select>
+      </div>
+      <div class="field" id="produkDiskonField" style="display:none;">
+        <label><i class="ri-percent-line"></i> Diskon (%)</label>
+        <input type="number" id="produkFieldDiskon" placeholder="20" min="1" max="100">
+      </div>
+    </div>
+    <div class="field" id="produkUrutanField">
+      <label><i class="ri-sort-asc"></i> Urutan Tampil</label>
+      <input type="number" id="produkFieldUrutan" placeholder="Otomatis di akhir jika kosong" min="1">
+      <p class="hint-text"><i class="ri-information-line"></i> Kosongkan untuk otomatis dapat nomor terakhir. Isi angka untuk memindahkan posisi (produk lain bergeser).</p>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn-ghost" id="cancelProdukBtn"><i class="ri-close-line"></i> Batal</button>
+      <button class="btn-primary" id="saveProdukBtn"><i class="ri-save-line"></i> Simpan</button>
+    </div>
+  </div>
+</div>
+
+
+
+<div class="sheet" id="ebookSheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header">
+    <div class="sheet-title-wrap">
+      <div class="sheet-title-icon produk-title-icon"><i class="ri-book-open-fill"></i></div>
+      <h2 id="ebookSheetTitle">Tambah Ebook</h2>
+    </div>
+    <button class="btn-icon" id="closeEbookSheet"><i class="ri-close-line"></i></button>
+  </div>
+  <div class="sheet-body">
+    <input type="hidden" id="ebookFieldId">
+    <div class="field">
+      <label><i class="ri-image-line"></i> Logo</label>
+      <div class="premium-logo-uploader" id="ebookLogoUploader">
+        <div class="premium-logo-preview" id="ebookLogoPreview"><i class="ri-image-line"></i></div>
+        <div class="premium-logo-uploader-info">
+          <span class="premium-logo-uploader-title">Upload Logo</span>
+          <span class="premium-logo-uploader-sub">JPG / PNG / WEBP · maks 2MB</span>
+        </div>
+        <button type="button" class="premium-logo-uploader-btn" id="ebookLogoUploadBtn"><i class="ri-upload-2-line"></i></button>
+        <input type="file" id="ebookLogoFile" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+      </div>
+      <div class="premium-logo-or"><span>atau ketik URL manual</span></div>
+      <input type="text" id="ebookFieldLogoUrl" placeholder="https://...">
+    </div>
+    <div class="field">
+      <label><i class="ri-book-line"></i> Nama Produk</label>
+      <input type="text" id="ebookFieldNama" placeholder="e.g. Ebook Marketing 2024">
+    </div>
+    <div class="field">
+      <label><i class="ri-file-text-line"></i> Deskripsi</label>
+      <textarea id="ebookFieldDeskripsi" rows="3" placeholder="Deskripsi singkat..." maxlength="500"></textarea>
+    </div>
+    <div class="field">
+      <label><i class="ri-money-dollar-circle-line"></i> Harga (Rp)</label>
+      <input type="number" id="ebookFieldHarga" placeholder="15000" min="0">
+    </div>
+    <div class="field">
+      <label><i class="ri-links-line"></i> Link Download</label>
+      <div id="ebookLinksList"></div>
+      <button type="button" class="btn-ghost btn-block" id="addEbookLinkBtn" style="margin-top:8px;"><i class="ri-add-line"></i> Tambah Link</button>
+    </div>
+    <div class="row-2">
+      <div class="field">
+        <label><i class="ri-checkbox-circle-line"></i> Status</label>
+        <select id="ebookFieldStatus">
+          <option value="ready">Ready</option>
+          <option value="coming_soon">Coming Soon</option>
+          <option value="sold_out">Sold Out</option>
+        </select>
+      </div>
+      <div class="field">
+        <label><i class="ri-toggle-line"></i> Tampil di Web</label>
+        <select id="ebookFieldIsActive">
+          <option value="true">Aktif</option>
+          <option value="false">Nonaktif</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label><i class="ri-sort-asc"></i> Sort Order</label>
+      <input type="number" id="ebookFieldSortOrder" placeholder="0" min="0" value="0">
+    </div>
+    <div class="sheet-actions">
+      <button class="btn-ghost" id="cancelEbookBtn"><i class="ri-close-line"></i> Batal</button>
+      <button class="btn-primary" id="saveEbookBtn"><i class="ri-save-line"></i> Simpan</button>
+    </div>
+  </div>
+</div>
+
+
+
+<!-- SHEET: TIPE CUSTOM -->
+<div class="sheet" id="tipeCustomSheet" style="max-height:85vh;">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header">
+    <div class="sheet-title-wrap">
+      <div class="sheet-title-icon" style="background:var(--accent-soft); color:var(--accent);">
+        <i class="ri-price-tag-3-line"></i>
+      </div>
+      <h2>Tambah Tipe Custom</h2>
+    </div>
+    <button class="btn-icon" id="closeTipeCustomSheet"><i class="ri-close-line"></i></button>
+  </div>
+  <div class="sheet-body">
+    <div class="field">
+      <label><i class="ri-key-line"></i> Nama Tipe (tanpa spasi)</label>
+      <input type="text" id="tipeCustomKey" placeholder="contoh: topup_ml, voucher, jasa_desain">
+    </div>
+    <div class="field">
+      <label><i class="ri-text"></i> Label Tampilan</label>
+      <input type="text" id="tipeCustomLabel" placeholder="contoh: Top Up Mobile Legends">
+    </div>
+    <div class="field">
+      <label><i class="ri-settings-3-line"></i> Handler</label>
+      <select id="tipeCustomHandler" onchange="renderHandlerConfig()">
+        <option value="instan">Instan (kasih konten langsung)</option>
+        <option value="wa">WhatsApp (chat admin)</option>
+        <option value="suntik">Suntik Sosmed (modal layanan)</option>
+        <option value="premium">Aplikasi Premium (modal premium)</option>
+        <option value="custom_url">Redirect ke URL</option>
+        <option value="form_custom">Buka Form Custom</option>
+        <option value="api_custom">Call API Custom</option>
+        <option value="form_api">Form + API + WA (campuran)</option>
+      </select>
+    </div>
+    <div id="handlerConfigFields"></div>
+    <div class="field">
+      <label><i class="ri-sort-asc"></i> Urutan</label>
+      <input type="number" id="tipeCustomUrutan" placeholder="0" value="0">
+    </div>
+    <button class="btn-primary btn-block" id="saveTipeCustomBtn" type="button"><i class="ri-save-line"></i> Simpan Tipe</button>
+    <div id="tipeCustomStatus" class="tipe-status"></div>
+  </div>
+</div>
+
+<!-- SHEET: APP BUG PRODUCT -->
+<div class="sheet appbug-sheet" id="appBugSheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header">
+    <div class="sheet-title-wrap">
+      <div class="sheet-title-icon bug-title-icon"><i class="ri-bug-fill"></i></div>
+      <h2 id="appBugSheetTitle">Tambah Produk Bug</h2>
+    </div>
+    <button class="btn-icon" id="closeAppBugSheet"><i class="ri-close-line"></i></button>
+  </div>
+  <div class="sheet-body">
+    <input type="hidden" id="appBugFieldId">
+    <div class="field">
+      <label><i class="ri-tag-line"></i> Nama Produk</label>
+      <input type="text" id="appBugFieldNama" placeholder="e.g. Mantax">
+    </div>
+    <div class="field">
+      <label><i class="ri-file-text-line"></i> Deskripsi</label>
+      <input type="text" id="appBugFieldDeskripsi" placeholder="Bug WhatsApp premium" maxlength="150">
+    </div>
+    <div class="field">
+      <label><i class="ri-image-line"></i> Logo Produk</label>
+      <div class="premium-logo-uploader" id="appBugLogoUploader">
+        <div class="premium-logo-preview" id="appBugLogoPreview"><i class="ri-image-line"></i></div>
+        <div class="premium-logo-uploader-info">
+          <span class="premium-logo-uploader-title">Upload Logo</span>
+          <span class="premium-logo-uploader-sub">JPG / PNG / WEBP · maks 2MB</span>
+        </div>
+        <button type="button" class="premium-logo-uploader-btn" id="appBugLogoUploadBtn"><i class="ri-upload-2-line"></i></button>
+        <input type="file" id="appBugLogoFile" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+      </div>
+      <div class="premium-logo-or"><span>atau ketik URL manual</span></div>
+      <input type="text" id="appBugFieldLogoUrl" placeholder="https://...">
+    </div>
+    <div class="row-2">
+      <div class="field">
+        <label><i class="ri-checkbox-circle-line"></i> Status</label>
+        <select id="appBugFieldStatus">
+          <option value="ready">Ready</option>
+          <option value="maintenance">Maintenance</option>
+          <option value="update">Update</option>
+          <option value="coming_soon">Coming Soon</option>
+        </select>
+      </div>
+      <div class="field">
+        <label><i class="ri-sort-asc"></i> Sort Order</label>
+        <input type="number" id="appBugFieldSortOrder" placeholder="0" min="0">
+      </div>
+    </div>
+    <div class="field">
+      <label><i class="ri-toggle-line"></i> Tampilkan di Web</label>
+      <select id="appBugFieldIsVisible">
+        <option value="true">Aktif (Tampil)</option>
+        <option value="false">Nonaktif (Sembunyi)</option>
+      </select>
+    </div>
+    <div class="appbug-force-box">
+      <div class="appbug-force-header">
+        <div class="appbug-force-icon"><i class="ri-telegram-line"></i></div>
+        <div class="appbug-force-text">
+          <span class="appbug-force-title">Wajib Username Telegram</span>
+          <span class="appbug-force-sub">Pembeli harus isi username Telegram saat order</span>
+        </div>
+      </div>
+      <label class="premium-force-toggle">
+        <input type="checkbox" id="appBugFieldRequiresTelegram">
+        <span class="premium-force-slider"></span>
+      </label>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn-ghost" id="cancelAppBugBtn"><i class="ri-close-line"></i> Batal</button>
+      <button class="btn-primary" id="saveAppBugBtn"><i class="ri-save-line"></i> Simpan</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet appbug-sheet" id="variantSheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header">
+    <div class="sheet-title-wrap">
+      <div class="sheet-title-icon bug-title-icon"><i class="ri-price-tag-2-fill"></i></div>
+      <h2 id="variantSheetTitle">Tambah Varian</h2>
+    </div>
+    <button class="btn-icon" id="closeVariantSheet"><i class="ri-close-line"></i></button>
+  </div>
+  <div class="sheet-body">
+    <input type="hidden" id="variantFieldId">
+    <input type="hidden" id="variantProductId">
+    <div class="field">
+      <label><i class="ri-time-line"></i> Nama Varian (durasi)</label>
+      <input type="text" id="variantFieldNama" placeholder="e.g. 1 Hari">
+    </div>
+    <div class="field">
+      <label><i class="ri-file-text-line"></i> Deskripsi Varian</label>
+      <input type="text" id="variantFieldDeskripsi" placeholder="e.g. Akses 30 hari penuh" maxlength="150">
+    </div>
+    <div class="row-2">
+      <div class="field">
+        <label><i class="ri-money-dollar-circle-line"></i> Harga (Rp)</label>
+        <input type="number" id="variantFieldHarga" placeholder="1000" min="0">
+      </div>
+      <div class="field">
+        <label><i class="ri-sort-asc"></i> Sort Order</label>
+        <input type="number" id="variantFieldSortOrder" placeholder="0" min="0">
+      </div>
+    </div>
+    <div class="row-2">
+      <div class="field">
+        <label><i class="ri-checkbox-circle-line"></i> Status</label>
+        <select id="variantFieldStatus">
+          <option value="ready">Ready</option>
+          <option value="maintenance">Maintenance</option>
+          <option value="update">Update</option>
+          <option value="coming_soon">Coming Soon</option>
+        </select>
+      </div>
+      <div class="field">
+        <label><i class="ri-toggle-line"></i> Tampilkan</label>
+        <select id="variantFieldIsVisible">
+          <option value="true">Aktif</option>
+          <option value="false">Nonaktif</option>
+        </select>
+      </div>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn-ghost" id="cancelVariantBtn"><i class="ri-close-line"></i> Batal</button>
+      <button class="btn-primary" id="saveVariantBtn"><i class="ri-save-line"></i> Simpan</button>
+    </div>
+  </div>
+</div>
+
+
+
+<!-- SHEET: APP BUG DETAIL (VARIAN GRID) -->
+<div class="sheet appbug-sheet" id="appBugDetailSheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header">
+    <div class="sheet-title-wrap">
+      <div class="sheet-title-icon bug-title-icon"><i class="ri-bug-fill"></i></div>
+      <h2 id="appBugDetailTitle">Detail Produk</h2>
+    </div>
+    <button class="btn-icon" id="closeAppBugDetailSheet"><i class="ri-close-line"></i></button>
+  </div>
+  <div class="sheet-body">
+    <div id="appBugDetailHeader"></div>
+    <div class="appbug-detail-toolbar">
+      <button class="premium-add-btn" id="addVariantFromDetailBtn"><i class="ri-add-line"></i><span>Tambah Varian</span></button>
+    </div>
+    <div class="variant-grid" id="variantGrid"></div>
+    <div class="premium-panel-hint"><i class="ri-information-line"></i><span>Varian memakai logo & info telegram dari produk induk. Klik kartu varian untuk edit.</span></div>
+  </div>
+</div>
+
+
+
+<!-- SHEET: ORDER DETAIL -->
+<div class="sheet" id="orderSheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header">
+    <div class="sheet-title-wrap">
+      <div class="sheet-title-icon"><i class="ri-file-list-3-line"></i></div>
+      <h2>Detail Pesanan</h2>
+    </div>
+    <button class="btn-icon" id="closeOrderSheet"><i class="ri-close-line"></i></button>
+  </div>
+  <div class="sheet-body" id="orderDetailBody"></div>
+</div>
+
+<!-- PWA INSTALL BUTTON -->
+<button class="pwa-install-btn" id="pwaInstallBtn" style="display:none;">
+  <img src="apklogo.jpg" alt="App" onerror="this.style.display='none'">
+  <span>Install Aplikasi</span>
+</button>
+
+<div class="toast" id="toast"></div>
+<script src="app-bug.js?v=4"></script>
+<script src="script.js?v=4"></script>
+</body>
+</html>

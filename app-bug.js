@@ -121,7 +121,8 @@ async function uploadBugLogoIfAny() {
     xhr.setRequestHeader('Authorization', 'Bearer ' + BUG_KEY);
     xhr.setRequestHeader('Content-Type', file.type || 'image/jpeg');
     xhr.setRequestHeader('x-upsert', 'true');
-    xhr.onload = function () {
+xhr.setRequestHeader('cache-control', 'public, max-age=31536000, immutable');
+xhr.onload = function () {
       if (xhr.status >= 200 && xhr.status < 300) {
         resolve(BUG_URL + '/storage/v1/object/public/' + BUG_BUCKET + '/' + fileName);
       } else {
@@ -207,6 +208,7 @@ function renderAppBugDetailHeader(product) {
     ? `<img src="${escapeHtml(logo)}" alt="${escapeHtml(product.nama)}" onerror="this.style.display='none';this.parentElement.innerHTML='<i class=\\'ri-bug-line\\'></i>'" />`
     : `<i class="ri-bug-line"></i>`;
 
+
   wrap.innerHTML = `
     <div class="appbug-detail-header-card">
       <div class="premium-logo">${logoHtml}</div>
@@ -222,7 +224,11 @@ function renderAppBugDetailHeader(product) {
       </div>
     </div>
   `;
+  pasangCekCacheGambar(wrap);
 }
+
+
+
 
 function renderVariantGrid(productId) {
   const grid = $('variantGrid');
@@ -288,9 +294,10 @@ function renderVariantGrid(productId) {
       handleDeleteVariant(btn.dataset.variantId);
     });
   });
-  grid.querySelectorAll('.variant-card').forEach(card => {
+    grid.querySelectorAll('.variant-card').forEach(card => {
     card.addEventListener('click', () => openVariantEditSheet(card.dataset.variantId));
   });
+  pasangCekCacheGambar(grid);
 }
 
 function openVariantSheet(productId) {
@@ -394,6 +401,7 @@ function renderAppBugProducts() {
       : `<i class="ri-bug-line"></i>`;
 
     const variants = bugState.variants[item.id] || [];
+    const cacheBadgeId = 'cacheBadgeBug_' + item.id;
 
     return `
       <div class="premium-card ${!isVisible ? 'is-inactive' : ''}" data-product-id="${item.id}">
@@ -402,6 +410,7 @@ function renderAppBugProducts() {
           <div class="premium-card-info">
             <div class="premium-name">${escapeHtml(item.nama || '-')}</div>
             <div class="premium-desc">${escapeHtml(item.deskripsi || '-')}</div>
+            <div class="cache-status-badge" id="${cacheBadgeId}" data-url="${escapeHtml(logo)}"></div>
           </div>
           <div class="premium-card-actions">
             <button class="premium-action-btn edit" data-action="edit-bug" data-id="${item.id}" title="Edit"><i class="ri-edit-line"></i></button>
@@ -435,7 +444,10 @@ function renderAppBugProducts() {
   list.querySelectorAll('[data-action="open-detail"]').forEach(btn => {
     btn.addEventListener('click', () => openAppBugDetailSheet(btn.dataset.productId));
   });
+  if (typeof isiCacheBadgeDiList === 'function') isiCacheBadgeDiList(list);
 }
+
+
 
 async function handleSaveAppBug() {
   const nama = $('appBugFieldNama').value.trim();

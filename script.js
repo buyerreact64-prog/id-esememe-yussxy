@@ -124,6 +124,9 @@ function showToast(msg, type = '') {
   t._tid = setTimeout(() => { t.className = 'toast ' + type; }, 2200);
 }
 
+
+
+
 function escapeHtml(s) {
   if (s === null || s === undefined) return '';
   return String(s)
@@ -132,6 +135,79 @@ function escapeHtml(s) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+
+
+
+
+async function cekStatusGambar(url) {
+  if (!url) return null;
+  try {
+    const res = await fetch(url, { method: 'GET', cache: 'no-store' });
+    const cc = (res.headers.get('cache-control') || '').toLowerCase();
+    const len = Number(res.headers.get('content-length') || 0);
+    const sizeKb = len ? Math.round(len / 1024) : 0;
+    const isCached = cc.includes('max-age=') && !cc.includes('no-cache');
+    return { isCached, sizeKb, cc };
+  } catch (e) {
+    return null;
+  }
+}
+
+async function isiCacheBadgeDiList(root) {
+  const scope = root || document;
+  const badges = scope.querySelectorAll('.cache-status-badge');
+  badges.forEach(async (el) => {
+    if (el.dataset._checked === '1') return;
+    el.dataset._checked = '1';
+    const url = el.dataset.url;
+    if (!url) {
+      el.textContent = 'Tidak ada gambar';
+      el.className = 'cache-status-badge no-image';
+      return;
+    }
+    el.textContent = 'Cek...';
+    el.className = 'cache-status-badge checking';
+    const res = await cekStatusGambar(url);
+    if (!res) {
+      el.textContent = 'Gagal cek';
+      el.className = 'cache-status-badge error';
+      return;
+    }
+    const { isCached, sizeKb } = res;
+    let text, cls;
+    if (isCached && sizeKb <= 100) {
+      text = `✅ Cache · ${sizeKb} KB`;
+      cls = 'cache-status-badge ok';
+    } else if (isCached && sizeKb > 100) {
+      text = `⚠ Cache · ${sizeKb} KB (>100KB)`;
+      cls = 'cache-status-badge warn';
+    } else if (!isCached && sizeKb <= 100) {
+      text = `❌ No-cache · ${sizeKb} KB`;
+      cls = 'cache-status-badge bad';
+    } else {
+      text = `❌ No-cache · ${sizeKb} KB (>100KB)`;
+      cls = 'cache-status-badge bad warn';
+    }
+    el.className = cls;
+el.innerHTML = `${text} <span class="cache-open-btn" data-url="${escapeHtml(url)}">Buka</span> <span class="cache-compress-btn" data-url="${escapeHtml(url)}">Kompres</span>`;
+const btn = el.querySelector('.cache-open-btn');
+if (btn) {
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    window.open(url, '_blank', 'noopener');
+  });
+}
+const cmp = el.querySelector('.cache-compress-btn');
+if (cmp) {
+  cmp.addEventListener('click', (e) => {
+    e.stopPropagation();
+    window.open('https://imagecompressor.11zon.com/id/image-compressor/compress-image-to-50kb-online', '_blank', 'noopener');
+  });
+}
+    
+  });
 }
 
 function formatPrice(n) {
@@ -674,6 +750,8 @@ function renderPremiumList() {
       ? `<img src="${escapeHtml(logo)}" alt="${escapeHtml(item.name)}" onerror="this.style.display='none';this.parentElement.innerHTML='<i class=\\'ri-apps-line\\'></i>'" />`
       : `<i class="ri-apps-line"></i>`;
 
+    const cacheBadgeId = 'cacheBadgePremium_' + item.id;
+
     return `
       <div class="premium-card ${isForce ? 'is-force' : ''} ${isInactive ? 'is-inactive' : ''}" data-id="${item.id}">
         <div class="premium-card-header">
@@ -681,6 +759,7 @@ function renderPremiumList() {
           <div class="premium-card-info">
             <div class="premium-name">${escapeHtml(item.name || '-')}</div>
             <div class="premium-desc">${escapeHtml(item.description || '-')}</div>
+            <div class="cache-status-badge" id="${cacheBadgeId}" data-url="${escapeHtml(logo)}"></div>
           </div>
           <div class="premium-card-actions">
             <button class="premium-action-btn edit" data-action="edit-premium" data-id="${item.id}" title="Edit"><i class="ri-edit-line"></i></button>
@@ -727,6 +806,7 @@ function renderPremiumList() {
   list.querySelectorAll('.premium-force-toggle').forEach(cb => {
     cb.addEventListener('change', () => handleQuickForceToggle(Number(cb.dataset.id), cb.checked));
   });
+  isiCacheBadgeDiList(list);
 }
 
 async function handleQuickForceToggle(id, checked) {
@@ -777,8 +857,9 @@ async function uploadPremiumLogoIfAny() {
     xhr.setRequestHeader('Authorization', 'Bearer ' + SUPABASE_KEY);
     xhr.setRequestHeader('Content-Type', file.type || 'image/jpeg');
     xhr.setRequestHeader('x-upsert', 'true');
+xhr.setRequestHeader('cache-control', 'public, max-age=31536000, immutable');
 
-    xhr.onload = function() {
+xhr.onload = function() {
       if (xhr.status >= 200 && xhr.status < 300) {
         resolve(SUPABASE_URL + '/storage/v1/object/public/' + PREMIUM_BUCKET + '/' + fileName);
       } else {
@@ -1182,8 +1263,9 @@ async function uploadProdukLogoIfAny() {
     xhr.setRequestHeader('Authorization', 'Bearer ' + PRODUK_SUPABASE_KEY);
     xhr.setRequestHeader('Content-Type', file.type || 'image/jpeg');
     xhr.setRequestHeader('x-upsert', 'true');
+xhr.setRequestHeader('cache-control', 'public, max-age=31536000, immutable');
 
-    xhr.onload = function () {
+xhr.onload = function() {
       if (xhr.status >= 200 && xhr.status < 300) {
         resolve(PRODUK_SUPABASE_URL + '/storage/v1/object/public/' + PRODUK_BUCKET + '/' + fileName);
       } else {
@@ -1253,6 +1335,7 @@ async function loadProdukList() {
   }
 }
 
+
 function renderProdukList() {
   const list = $('produkList');
   if (state.produk.length === 0) {
@@ -1296,6 +1379,8 @@ function renderProdukList() {
       ? `<img src="${escapeHtml(logo)}" alt="${escapeHtml(item.nama)}" onerror="this.style.display='none';this.parentElement.innerHTML='<i class=\\'ri-shopping-bag-3-line\\'></i>'" />`
       : `<i class="ri-shopping-bag-3-line"></i>`;
 
+    const cacheBadgeId = 'cacheBadge_' + item.id;
+
     return `
       <div class="premium-card produk-card" data-id="${item.id}">
         <div class="premium-card-header">
@@ -1303,6 +1388,7 @@ function renderProdukList() {
           <div class="premium-card-info">
             <div class="premium-name">${escapeHtml(item.nama || '-')}</div>
             <div class="premium-desc">${escapeHtml(item.deskripsi || '-')}</div>
+            <div class="cache-status-badge" id="${cacheBadgeId}" data-url="${escapeHtml(logo)}"></div>
           </div>
           <div class="premium-card-actions">
             <button class="premium-action-btn edit" data-action="edit-produk" data-id="${item.id}" title="Edit"><i class="ri-edit-line"></i></button>
@@ -1341,7 +1427,10 @@ function renderProdukList() {
   list.querySelectorAll('[data-action="delete-produk"]').forEach(btn => {
     btn.addEventListener('click', () => handleDeleteProduk(btn.dataset.id));
   });
+  isiCacheBadgeDiList(list);
 }
+
+
 
 async function handleDeleteProduk(id) {
   if (!confirm('Hapus produk ini?')) return;
@@ -1528,7 +1617,8 @@ async function uploadEbookLogoIfAny() {
       apikey: PRODUK_SUPABASE_KEY,
       Authorization: 'Bearer ' + PRODUK_SUPABASE_KEY,
       'Content-Type': file.type || 'image/jpeg',
-      'x-upsert': 'true'
+      'x-upsert': 'true',
+      'cache-control': 'public, max-age=31536000, immutable'
     },
     body: file
   });
@@ -1631,6 +1721,8 @@ function renderEbookList() {
       ? '<img src="' + escapeHtml(logo) + '" alt="" onerror="this.style.display=\'none\';this.parentElement.innerHTML=\'<i class=\\\'ri-book-open-line\\\'></i>\'" />'
       : '<i class="ri-book-open-line"></i>';
 
+    const cacheBadgeId = 'cacheBadgeEbook_' + item.id;
+
     return (
       '<div class="premium-card produk-card" data-id="' + item.id + '">' +
         '<div class="premium-card-header">' +
@@ -1638,6 +1730,7 @@ function renderEbookList() {
           '<div class="premium-card-info">' +
             '<div class="premium-name">' + escapeHtml(item.nama || '-') + '</div>' +
             '<div class="premium-desc">' + escapeHtml(item.deskripsi || '-') + '</div>' +
+            '<div class="cache-status-badge" id="' + cacheBadgeId + '" data-url="' + escapeHtml(logo) + '"></div>' +
           '</div>' +
           '<div class="premium-card-actions">' +
             '<button class="premium-action-btn edit" data-action="edit-ebook" data-id="' + item.id + '" title="Edit"><i class="ri-edit-line"></i></button>' +
@@ -1665,6 +1758,7 @@ function renderEbookList() {
   list.querySelectorAll('[data-action="delete-ebook"]').forEach(function(btn) {
     btn.addEventListener('click', function() { handleDeleteEbook(btn.dataset.id); });
   });
+  isiCacheBadgeDiList(list);
 }
 
 async function handleDeleteEbook(id) {
@@ -1916,14 +2010,13 @@ function setupPinGate() {
     }
   }
 
-  function showPinError() {
+      function showPinError() {
     errorEl.classList.add('show');
     setTimeout(() => errorEl.classList.remove('show'), 2500);
   }
 
   submitBtn.addEventListener('click', submitPin);
 }
-
 /* ============ BIND EVENTS ============ */
 function bindEvents() {
   $('addBtn').addEventListener('click', () => {
@@ -2179,3 +2272,129 @@ async function appBugUploadLogo(file) {
   return PRODUK_SUPABASE_URL +
     '/storage/v1/object/public/' + APPBUG_BUCKET + '/' + fileName;
 }
+
+
+
+document.addEventListener('DOMContentLoaded', () => {
+  setupPinGate();
+  initPremiumLogoUploader();
+  initProdukLogoUploader();
+  initEbookLogoUploader();
+  loadTipeCustomToDropdown();
+
+  const addBtn = $('addBtn');
+  if (addBtn) addBtn.addEventListener('click', () => { state.editingId = null; resetForm(); openSheet(); });
+
+  const closeSheetBtn = $('closeSheet');
+  if (closeSheetBtn) closeSheetBtn.addEventListener('click', closeSheet);
+
+  const cancelBtn = $('cancelBtn');
+  if (cancelBtn) cancelBtn.addEventListener('click', closeSheet);
+
+  const saveBtn = $('saveBtn');
+  if (saveBtn) saveBtn.addEventListener('click', handleSave);
+
+  const addPollingBtn = $('addPollingOptionBtn');
+  if (addPollingBtn) addPollingBtn.addEventListener('click', () => addPollingOptionRow('', ''));
+
+  const fieldIsPolling = $('fieldIsPolling');
+  if (fieldIsPolling) fieldIsPolling.addEventListener('change', togglePollingField);
+
+  const searchInput = $('searchInput');
+  if (searchInput) searchInput.addEventListener('input', (e) => { state.search = e.target.value; render(); });
+
+  const refreshBtn = $('refreshBtn');
+  if (refreshBtn) refreshBtn.addEventListener('click', () => {
+    loadData();
+    if (state.currentPage === 'premium') loadPremiumApps();
+    if (state.currentPage === 'produk') loadProdukList();
+    if (state.currentPage === 'ebook') loadEbookList();
+    showToast('Memuat ulang...');
+  });
+
+  const lockBtn = $('lockBtn');
+  if (lockBtn) lockBtn.addEventListener('click', lockApp);
+
+  document.querySelectorAll('.admin-nav-item').forEach(nav => {
+    nav.addEventListener('click', () => switchPage(nav.dataset.page));
+  });
+
+  const addPremiumBtn = $('addPremiumBtn');
+  if (addPremiumBtn) addPremiumBtn.addEventListener('click', () => { state.editingPremiumId = null; resetPremiumForm(); openPremiumSheet(); });
+
+  const closePremiumBtn = $('closePremiumSheet');
+  if (closePremiumBtn) closePremiumBtn.addEventListener('click', closePremiumSheet);
+
+  const cancelPremiumBtn = $('cancelPremiumBtn');
+  if (cancelPremiumBtn) cancelPremiumBtn.addEventListener('click', closePremiumSheet);
+
+  const savePremiumBtn = $('savePremiumBtn');
+  if (savePremiumBtn) savePremiumBtn.addEventListener('click', savePremium);
+
+  const refreshPremiumBtn = $('refreshPremiumBtn');
+  if (refreshPremiumBtn) refreshPremiumBtn.addEventListener('click', () => { loadPremiumApps(); showToast('Memuat ulang...'); });
+
+  const premiumForce = $('premiumFieldForceSoldOut');
+  if (premiumForce) premiumForce.addEventListener('change', toggleForceReason);
+
+  const addProdukBtn = $('addProdukBtn');
+  if (addProdukBtn) addProdukBtn.addEventListener('click', () => { state.editingProdukId = null; resetProdukForm(); openProdukSheet(); });
+
+  const closeProdukBtn = $('closeProdukSheet');
+  if (closeProdukBtn) closeProdukBtn.addEventListener('click', closeProdukSheet);
+
+  const cancelProdukBtn = $('cancelProdukBtn');
+  if (cancelProdukBtn) cancelProdukBtn.addEventListener('click', closeProdukSheet);
+
+  const saveProdukBtn = $('saveProdukBtn');
+  if (saveProdukBtn) saveProdukBtn.addEventListener('click', saveProduk);
+
+  const refreshProdukBtn = $('refreshProdukBtn');
+  if (refreshProdukBtn) refreshProdukBtn.addEventListener('click', () => { loadProdukList(); showToast('Memuat ulang...'); });
+
+  const produkTipe = $('produkFieldTipe');
+  if (produkTipe) produkTipe.addEventListener('change', toggleProdukTipeFields);
+
+  const produkStatus = $('produkFieldStatus');
+  if (produkStatus) produkStatus.addEventListener('change', toggleProdukDiskonField);
+
+  const closeTipeCustom = $('closeTipeCustomSheet');
+  if (closeTipeCustom) closeTipeCustom.addEventListener('click', closeTipeCustomSheet);
+
+  const saveTipeCustomBtn = $('saveTipeCustomBtn');
+  if (saveTipeCustomBtn) saveTipeCustomBtn.addEventListener('click', saveTipeCustom);
+
+  const addEbookBtn = $('addEbookBtn');
+  if (addEbookBtn) addEbookBtn.addEventListener('click', () => { state.editingEbookId = null; resetEbookForm(); openEbookSheet(); });
+
+  const closeEbookBtn = $('closeEbookSheet');
+  if (closeEbookBtn) closeEbookBtn.addEventListener('click', closeEbookSheet);
+
+  const cancelEbookBtn = $('cancelEbookBtn');
+  if (cancelEbookBtn) cancelEbookBtn.addEventListener('click', closeEbookSheet);
+
+  const saveEbookBtn = $('saveEbookBtn');
+  if (saveEbookBtn) saveEbookBtn.addEventListener('click', saveEbook);
+
+  const refreshEbookBtn = $('refreshEbookBtn');
+  if (refreshEbookBtn) refreshEbookBtn.addEventListener('click', () => { loadEbookList(); showToast('Memuat ulang...'); });
+
+  const addEbookLinkBtn = $('addEbookLinkBtn');
+  if (addEbookLinkBtn) addEbookLinkBtn.addEventListener('click', () => addEbookLinkRow('', ''));
+
+  const sendInfoBtn = $('sendInfoBtn');
+  if (sendInfoBtn) sendInfoBtn.addEventListener('click', sendInfo);
+
+  const clearInfoBtn = $('clearInfoBtn');
+  if (clearInfoBtn) clearInfoBtn.addEventListener('click', clearInfo);
+
+  const overlay = $('overlay');
+  if (overlay) overlay.addEventListener('click', () => {
+    if (typeof window.closeAppBugSheets === 'function') window.closeAppBugSheets();
+    closeSheet();
+    closePremiumSheet();
+    closeProdukSheet();
+    closeEbookSheet();
+    closeTipeCustomSheet();
+  });
+});
